@@ -58,21 +58,46 @@ jobs:
       - name: The static quality audit
         run: python3 tools/qa-static-audit.py --quick
 
-      # the build with the tests, against the MariaDB service container
+      # the build with the tests, against the MariaDB service container.
+      # Maven Central answers 429 (too many requests) to the shared addresses
+      # of the runners — the retry with a pause is the answer, not a failure.
       - name: The build with the tests
-        run: >-
-          mvn -B verify
-          -Dultibiz.it.jdbcUrl=jdbc:mariadb://localhost:3311/ultibiz_test
-          -Dultibiz.it.user=ultibiz
-          -Dultibiz.it.password=ci
-          -Dultibiz.it.adminUser=root
-          -Dultibiz.it.adminPassword=ci-root
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if mvn -B -ntp verify \
+                -Dultibiz.it.jdbcUrl=jdbc:mariadb://localhost:3311/ultibiz_test \
+                -Dultibiz.it.user=ultibiz \
+                -Dultibiz.it.password=ci \
+                -Dultibiz.it.adminUser=root \
+                -Dultibiz.it.adminPassword=ci-root \
+                -Dmaven.wagon.http.retryHandler.count=6 \
+                -Dmaven.wagon.http.retryHandler.requestSentEnabled=true; then
+              echo "the build is green"
+              exit 0
+            fi
+            echo "attempt $attempt failed - the pause before the next one"
+            sleep $((attempt * 30))
+          done
+          echo "the build stayed red after five attempts" >&2
+          exit 1
 
       # publish every module (the parent pom, the spi, the core, the web) and
       # the sources of each of them
       - name: Publish to GitHub Packages
         if: github.event_name == 'push' || inputs.publish
-        run: mvn -B deploy -DskipTests
+        run: |
+          for attempt in 1 2 3; do
+            if mvn -B -ntp deploy -DskipTests \
+                -Dmaven.wagon.http.retryHandler.count=6 \
+                -Dmaven.wagon.http.retryHandler.requestSentEnabled=true; then
+              echo "the publication is done"
+              exit 0
+            fi
+            echo "attempt $attempt failed - the pause before the next one"
+            sleep $((attempt * 30))
+          done
+          echo "the publication stayed red after three attempts" >&2
+          exit 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
