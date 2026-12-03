@@ -36,6 +36,7 @@ Node/npm/bundler) · runs at the root context (`/`).
   - [The schedulers](#the-schedulers)
   - [The single sign-on](#the-single-sign-on)
   - [The tenants](#the-tenants)
+  - [The packages and the release](#the-packages-and-the-release)
 - [The development](#the-development)
   - [The conventions](#the-conventions)
   - [The test strategy](#the-test-strategy)
@@ -319,6 +320,53 @@ verified — then `ULTIBIZ_TENANT_MODE=database` activates the routing.
 
 ---
 
+### The packages and the release
+
+The artifacts of every module are published to **GitHub Packages** of this
+repository: the parent POM, the SPI, the core and the web application — each
+one with its sources jar.
+
+```xml
+<dependency>
+  <groupId>com.ultibiz</groupId>
+  <artifactId>ultibiz-core</artifactId>
+  <version>1.0.0</version>
+</dependency>
+```
+
+```xml
+<repository>
+  <id>github</id>
+  <url>https://maven.pkg.github.com/umaruta4/ultibiz</url>
+</repository>
+```
+
+The registry needs an authentication with a token that has the scope
+`read:packages` (or `write:packages` to publish):
+
+```xml
+<server>
+  <id>github</id>
+  <username>the account of GitHub</username>
+  <password>the token</password>
+</server>
+```
+
+**The release.** A tag `v1.0.0` starts the workflow
+(`.github/workflows/packages.yml`): the build with the tests against a MariaDB
+service container, the publication of the artifacts and the creation of the
+GitHub release with the WAR and its SHA-256 checksum attached.
+
+```bash
+git tag -a v1.0.0 -m "UltiBiz 1.0.0"
+git push origin v1.0.0
+```
+
+The version of the POMs and the tag have to be the same: GitHub Packages
+refuses a second upload of a version that exists. The workflow publishes with
+the token of the repository (`packages: write`), so no secret is stored in
+this repository.
+
 ## The development
 
 ### The conventions
@@ -365,7 +413,8 @@ deploy/                 the Dockerfile, the compose file, the k8s manifests,
 tools/                  install-server1.sh, dev-up.sh, release-check.sh,
                         i18n-audit.sh, backup.sh, restore.sh, restore-drill.sh,
                         sso-smoke-test.py, readme-config-table.py, vendor-assets.sh,
-                        qa-e2e.py, qa-static-audit.py, qa-instance-setup.sh
+                        qa-e2e.py, qa-static-audit.py, qa-instance-setup.sh,
+                        release-packages.sh
 docs/                   the guides and the ADRs
 ```
 
@@ -384,6 +433,7 @@ docs/                   the guides and the ADRs
 | [`docs/ACCOUNTING.md`](docs/ACCOUNTING.md) | the posting engine, the periods, the taxes, the currency |
 | [`docs/RELEASE-NOTES-PLUGINS.md`](docs/RELEASE-NOTES-PLUGINS.md) · [`docs/RELEASE-NOTES-SSO-TENANCY.md`](docs/RELEASE-NOTES-SSO-TENANCY.md) | what the plugins, the SSO and the multi-tenant brought |
 | [`docs/QUALITY-ASSURANCE.md`](docs/QUALITY-ASSURANCE.md) | the quality assurance: the three layers, the tools, the quality-assurance instance, the defects that were found |
+| [`docs/RELEASE.md`](docs/RELEASE.md) | the packages, the publication, the release, the rollback |
 | [`docs/adr/`](docs/adr/) | ADR-001 (the decisions of the foundation), ADR-002 (the scoping and the numbering), ADR-003 (the posting engine) — read them before changing the rules |
 
 ## The state and the next steps

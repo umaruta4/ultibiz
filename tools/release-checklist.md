@@ -12,3 +12,10 @@ Before every release, in this order:
 - [ ] the smoke test: the login, the new pages, one write in the new module
 - [ ] the scheduler logs are clean: `journalctl -u ultibiz-tomcat --since "10 min ago" | grep -i error`
 - [ ] the release notes are updated
+- [ ] the version of the POMs is the version of the release (not a snapshot)
+- [ ] the tag points at the commit of the release: `git tag -a v<version> -m "UltiBiz <version>"`
+- [ ] the tag is pushed: `git push origin v<version>` — the workflow publishes
+      the artifacts to GitHub Packages and creates the release with the WAR
+- [ ] the release exists: https://github.com/umaruta4/ultibiz/releases
+- [ ] the artifacts are in the registry:
+      https://github.com/users/umaruta4/packages?repo_name=ultibiz

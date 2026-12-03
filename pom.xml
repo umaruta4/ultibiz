@@ -13,11 +13,26 @@
 
   <groupId>com.ultibiz</groupId>
   <artifactId>ultibiz-parent</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <packaging>pom</packaging>
 
   <name>UltiBiz Parent</name>
   <description>UltiBiz — modular multi-site ERP (Java 21, Spring Boot 4.2, WAR on Tomcat 11, MariaDB)</description>
+  <url>https://github.com/umaruta4/ultibiz</url>
+
+  <licenses>
+    <license>
+      <name>Proprietary</name>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <scm>
+    <connection>scm:git:git@github.com:umaruta4/ultibiz.git</connection>
+    <developerConnection>scm:git:git@github.com:umaruta4/ultibiz.git</developerConnection>
+    <url>https://github.com/umaruta4/ultibiz</url>
+    <tag>HEAD</tag>
+  </scm>
 
   <modules>
     <module>ultibiz-spi</module>
@@ -31,7 +46,19 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <jooq.version>3.21.10</jooq.version>
     <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+    <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
+    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
   </properties>
+
+  <!-- the registry of the packages: the artifacts of every module are published
+       to GitHub Packages with the token of the workflow (packages: write) -->
+  <distributionManagement>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages</name>
+      <url>https://maven.pkg.github.com/umaruta4/ultibiz</url>
+    </repository>
+  </distributionManagement>
 
   <build>
     <pluginManagement>
@@ -40,6 +67,16 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-enforcer-plugin</artifactId>
           <version>${maven-enforcer-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>${maven-deploy-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-source-plugin</artifactId>
+          <version>${maven-source-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -57,6 +94,17 @@
                 <requireMavenVersion><version>[3.9,)</version></requireMavenVersion>
               </rules>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- the sources of every module travel with the artifact -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>attach-sources</id>
+            <goals><goal>jar-no-fork</goal></goals>
           </execution>
         </executions>
       </plugin>

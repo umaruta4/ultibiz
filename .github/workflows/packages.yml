@@ -1,0 +1,106 @@
+name: The packages and the release
+
+# The artifacts of every module are published to GitHub Packages and a tag v*
+# creates the GitHub release with the WAR attached.
+#
+# The publish runs only on a tag: GitHub Packages refuses a second upload of
+# the same version, so the version of the pom and the tag have to be the same
+# and the publication happens once.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the artifacts to GitHub Packages'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        ports:
+          - 3311:3306
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: ultibiz_test
+          MARIADB_USER: ultibiz
+          MARIADB_PASSWORD: ci
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # server-id github: the settings of Maven get the credentials of the
+      # workflow for the repository of the pom (distributionManagement)
+      - name: Set up the JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - name: The i18n audit
+        run: bash tools/i18n-audit.sh
+
+      - name: The static quality audit
+        run: python3 tools/qa-static-audit.py --quick
+
+      # the build with the tests, against the MariaDB service container
+      - name: The build with the tests
+        run: >-
+          mvn -B verify
+          -Dultibiz.it.jdbcUrl=jdbc:mariadb://localhost:3311/ultibiz_test
+          -Dultibiz.it.user=ultibiz
+          -Dultibiz.it.password=ci
+          -Dultibiz.it.adminUser=root
+          -Dultibiz.it.adminPassword=ci-root
+
+      # publish every module (the parent pom, the spi, the core, the web) and
+      # the sources of each of them
+      - name: Publish to GitHub Packages
+        if: github.event_name == 'push' || inputs.publish
+        run: mvn -B deploy -DskipTests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # the checksum of the WAR: the evidence in the release notes
+      - name: The checksum of the war
+        run: |
+          sha256sum ultibiz-web/target/ultibiz-web-*.war | tee war-checksum.txt
+          ls -la ultibiz-web/target/*.war
+
+      - name: Upload the war
+        uses: actions/upload-artifact@v4
+        with:
+          name: ultibiz-war
+          path: ultibiz-web/target/*.war
+          if-no-files-found: error
+
+      # a tag v* creates the GitHub release with the WAR attached
+      - name: The release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --title "UltiBiz $TAG" \
+            --generate-notes \
+            ultibiz-web/target/ultibiz-web-*.war \
+            war-checksum.txt || \
+          gh release upload "$TAG" \
+            ultibiz-web/target/ultibiz-web-*.war \
+            war-checksum.txt --clobber

@@ -84,7 +84,11 @@ class TenantDatabaseIntegrationTest {
 
     @AfterAll
     static void tearDown() {
-        dropTenantDatabase();
+        // the teardown of a skipped run must not try to reach a database:
+        // the assumption failed, the connection data was never read
+        if (adminPassword != null && !adminPassword.isBlank()) {
+            dropTenantDatabase();
+        }
         if (control != null) {
             control.close();
         }

@@ -1,9 +1,16 @@
 name: CI
 
+# CI without the database: the unit tests, the package of the WAR.
+# The full gate (the i18n audit, the integration tests with a MariaDB
+# service container, the publication of the packages) lives in
+# release-check.yml and packages.yml.
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -19,7 +26,10 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Verify (tests + checks)
+      # the unit tests only: without a database the integration tests are
+      # skipped by their own assumptions and never break the build — the full
+      # gate (release-check.yml) runs them against a MariaDB service container
+      - name: Verify (unit tests + checks)
         run: mvn -B verify
 
       - name: Package WAR

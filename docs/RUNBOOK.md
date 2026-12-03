@@ -26,7 +26,7 @@ sudo -u janedoe JAVA_HOME=/opt/jdk-21 MAVEN_OPTS="-Xmx900m" mvn -B -DskipTests p
 cp /home/janedoe/tomcat-ultibiz/webapps/ROOT.war /home/janedoe/tomcat-ultibiz/ROOT.war.bak
 systemctl stop ultibiz-tomcat
 rm -rf /home/janedoe/tomcat-ultibiz/webapps/ROOT
-cp ultibiz-web/target/ultibiz-web-0.1.0-SNAPSHOT.war /home/janedoe/tomcat-ultibiz/webapps/ROOT.war
+cp ultibiz-web/target/ultibiz-web-1.0.0.war /home/janedoe/tomcat-ultibiz/webapps/ROOT.war
 chown janedoe:janedoe /home/janedoe/tomcat-ultibiz/webapps/ROOT.war
 systemctl start ultibiz-tomcat
 ```
