@@ -125,5 +125,17 @@ A release is rolled back by returning to the previous artifact:
    backup with `tools/restore.sh` — the migration history is validated by
    Flyway at the start and a mismatch stops the application.
 
+**A glob never picks the artifact.** With two versions in `target/`,
+`cp ultibiz-web-*.war ROOT.war` fails and the old application keeps running —
+a deploy without `set -e` would not even report it. Always take the newest WAR
+and check the version in its manifest afterwards:
+
+```bash
+WAR=$(ls -t ultibiz-web/target/ultibiz-web-*.war | head -1)
+cp "$WAR" /opt/tomcat/webapps/ROOT.war
+# after the restart:
+unzip -p /opt/tomcat/webapps/ROOT.war META-INF/MANIFEST.MF | grep Implementation-Version
+```
+
 The full procedure is in [`docs/RUNBOOK.md`](RUNBOOK.md) and
 [`tools/release-checklist.md`](../tools/release-checklist.md).

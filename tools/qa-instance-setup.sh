@@ -58,7 +58,8 @@ cp -r "$PROD_BASE/bin" "$QA_BASE/bin"
 sed -i -E "s|<Connector port=\"[0-9]+\" address=\"[^\"]*\"|<Connector port=\"$QA_PORT\" address=\"127.0.0.1\"|;
            s|<Server port=\"[0-9]+\"|<Server port=\"$((QA_PORT - 75))\"|" "$QA_BASE/conf/server.xml"
 grep -nE 'Connector port|Server port' "$QA_BASE/conf/server.xml" | head -3
-cp ultibiz-web/target/ultibiz-web-*.war "$QA_BASE/webapps/ROOT.war"
+WAR="$(ls -t ultibiz-web/target/ultibiz-web-*.war | head -1)"
+cp "$WAR" "$QA_BASE/webapps/ROOT.war"
 chown -R "$APP_USER:$APP_USER" "$QA_BASE" "/home/$APP_USER/ultibiz-qa-reports"
 
 echo "== the unit of the instance =="

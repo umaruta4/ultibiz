@@ -34,7 +34,9 @@ tail -f /home/janedoe/tomcat-ultibiz/logs/localhost.$(date +%F).log
 # redeploy (build + swap)
 cd /home/janedoe/projects/ultibiz
 JAVA_HOME=/opt/jdk-21 mvn -B verify
-cp ultibiz-web/target/ultibiz-web-*.war /home/janedoe/tomcat-ultibiz/webapps/ROOT.war
+# the newest WAR: two versions in target/ would make a glob ambiguous
+WAR=$(ls -t ultibiz-web/target/ultibiz-web-*.war | head -1)
+cp "$WAR" /home/janedoe/tomcat-ultibiz/webapps/ROOT.war
 rm -rf /home/janedoe/tomcat-ultibiz/webapps/ROOT
 systemctl restart ultibiz-tomcat
 

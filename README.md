@@ -259,7 +259,9 @@ One ssh invocation: backup the WAR, replace it, delete the exploded directory
 cd /home/janedoe/projects/ultibiz
 JAVA_HOME=/opt/jdk-21 MAVEN_OPTS="-Xmx900m" bash tools/release-check.sh
 cp /opt/tomcat/webapps/ROOT.war /opt/tomcat/ROOT.war.bak
-cp ultibiz-web/target/ultibiz-web-*.war /opt/tomcat/webapps/ROOT.war
+# the newest WAR: two versions in target/ would make a glob ambiguous
+WAR=$(ls -t ultibiz-web/target/ultibiz-web-*.war | head -1)
+cp "$WAR" /opt/tomcat/webapps/ROOT.war
 rm -rf /opt/tomcat/webapps/ROOT
 systemctl restart ultibiz-tomcat
 curl -s http://localhost:8080/actuator/health        # {"status":"UP"}
